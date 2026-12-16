@@ -1,5 +1,6 @@
 ---------------------------------------------------------------------------------------------------
 Version: 1.7.0
+Date: 2026-12-16
   Bugfixes:
     - The absorption per minute now matches the setting. Before, it depended on the number of purifiers on the map: with few purifiers each one removed several times the setting (with 20 purifiers about 2.9x).
   Changes:
