@@ -1,7 +1,10 @@
 -- Functional test for air-purifier-standalone, run by tools/load_check.py --test-mod tests/functional-test.
--- Three polluted chunks far apart, on lab tiles (no natural absorption) and with pollution diffusion off:
+-- Polluted chunks far apart, on lab tiles (no natural absorption) and with pollution diffusion off:
 -- one with 10 powered purifiers with filters, one with 10 purifiers without filters, one with nothing.
--- Only the first may lose pollution (default absorption 50/min per purifier).
+-- Of these only the first may lose pollution (default absorption 50/min per purifier).
+-- Quality (issue #1): spots with legendary purifiers, legendary filters or both must remove about 2.5x, 2.5x and
+-- 6.25x of the first spot (only where the quality mod is enabled: skipped in the plain mode), and a spot whose
+-- purifiers stand next to beacons with speed modules exactly as much as the first (beacons do not reach them).
 -- Writes "[functional-test] PASS|FAIL ..." and ends with DONE.
 
 local TAG = "[functional-test] "
@@ -15,10 +18,20 @@ local s_expected = 0
 local function pass(msg) log(TAG .. "PASS " .. msg) end
 local function fail(msg) log(TAG .. "FAIL " .. msg) end
 
+local function skip(msg) log(TAG .. "SKIP " .. msg) end
+
 local spots = {
   {label = "purifier with filter", x = 0, purifier = true, filter = true},
   {label = "purifier without filter", x = 2048, purifier = true, filter = false},
   {label = "no purifier", x = -2048, purifier = false},
+  {label = "next to speed beacons", x = 8192, purifier = true, filter = true, beacons = true, ratio = 1},
+}
+-- spots compared with the first one; need the quality "legendary"
+local quality_spots = {
+  {label = "legendary purifier", x = 4096, purifier = true, filter = true, quality = "legendary", ratio = 2.5},
+  {label = "legendary filter", x = -4096, purifier = true, filter = true, filter_quality = "legendary", ratio = 2.5},
+  {label = "legendary purifier and filter", x = 6144, purifier = true, filter = true, quality = "legendary",
+   filter_quality = "legendary", ratio = 6.25},
 }
 
 local function setup()
@@ -28,6 +41,11 @@ local function setup()
   game.map_settings.pollution.diffusion_ratio = 0
   force.technologies["kr-air-purification"].researched = true
   local per_min = settings.global["aps-absorption"].value
+  if prototypes.quality["legendary"] then
+    for _, s in ipairs(quality_spots) do spots[#spots + 1] = s end
+  else
+    skip("quality checks: no quality \"legendary\" (quality mod not enabled)")
+  end
 
   for _, s in ipairs(spots) do
     surface.request_to_generate_chunks({s.x + 16, 16}, 3)
@@ -51,9 +69,18 @@ local function setup()
       surface.create_entity{name = "substation", position = {s.x + 16, 19}, force = force}
       for i = 1, PURIFIERS do
         local p = surface.create_entity{name = "kr-air-purifier", position = {s.x + 7.5 + (i - 1) * 2, 24},
-                                        force = force, raise_built = true}
-        if s.filter then p.insert{name = "kr-pollution-filter", count = 5} end
+                                        force = force, quality = s.quality, raise_built = true}
+        if s.filter then p.insert{name = "kr-pollution-filter", count = 5, quality = s.filter_quality} end
         s.entity = p
+      end
+      if s.beacons then
+        -- in the substation's area, together in reach of all 10 purifiers
+        s.beacon_list = {}
+        for bx = s.x + 8, s.x + 23, 3 do
+          local b = surface.create_entity{name = "beacon", position = {bx, 27.5}, force = force}
+          b.get_module_inventory().insert{name = "speed-module-3", count = 2}
+          s.beacon_list[#s.beacon_list + 1] = b
+        end
       end
     end
     surface.pollute(center, POLLUTION)
@@ -79,6 +106,29 @@ local function check()
     pass(string.format("%s: no absorption (%.0f vs %.0f)", without.label, without.drop, bare))
   else
     fail(string.format("%s: absorbed although it has no filter (%.0f vs %.0f)", without.label, without.drop, bare))
+  end
+  local base = with.drop - bare
+  for _, s in ipairs(spots) do
+    if s.ratio then
+      local ratio = (s.drop - bare) / base
+      local msg = string.format("%s: removed %.0f = %.2fx the normal spot (expected %.2fx), crafting speed %.2f",
+                                s.label, s.drop - bare, ratio, s.ratio, s.entity.crafting_speed)
+      if math.abs(ratio - s.ratio) <= 0.1 * s.ratio then pass(msg) else fail(msg) end
+    end
+  end
+  local working, reached = 0, 0
+  for _, b in ipairs(spots[4].beacon_list) do
+    if b.status == defines.entity_status.working then working = working + 1 end
+    reached = reached + #b.get_beacon_effect_receivers()
+  end
+  local msg = string.format("speed beacons: %d of %d working, reaching %d purifier(s)", working,
+                            #spots[4].beacon_list, reached)
+  if working == #spots[4].beacon_list and reached == 0 then pass(msg) else fail(msg) end
+  local speed = spots[4].entity.crafting_speed
+  if math.abs(speed - 1) < 1e-6 then
+    pass("purifier next to speed beacons keeps crafting speed 1")
+  else
+    fail(string.format("purifier next to speed beacons has crafting speed %.2f (beacons reach it)", speed))
   end
   log(TAG .. "DONE")
 end

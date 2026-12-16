@@ -140,10 +140,25 @@ local status_factor = {
   [defines.entity_status.low_power] = 0.5,
 }
 
+-- Crafting speed of a normal purifier: "aps-absorption" is the absorption of a normal purifier with a normal filter.
+local base_speed -- read on first use
+
+-- Bonus per quality level of the filter being used (the quality of the recipe being crafted):
+-- +30% per level like the machine speed of vanilla quality, so a legendary filter (level 5) cleans 2.5x.
+local function filter_factor(entity)
+  local _, quality = entity.get_recipe()
+  if quality and quality.level > 0 then return 1 + 0.3 * quality.level end
+  return 1
+end
+
 local function absorb(data)
   local entity = data.entity
   local factor = status_factor[entity.status]
   if not factor then return end
+  -- Scaled with the purifier's crafting speed (its quality; beacons do not reach it, see data.lua), so the
+  -- pollution removed per filter stays the same, and with the filter's quality.
+  base_speed = base_speed or prototypes.entity[NAME].get_crafting_speed("normal")
+  factor = factor * entity.crafting_speed / base_speed * filter_factor(entity)
   local amount = settings.global["aps-absorption"].value * INTERVAL / 3600 * factor
   local surface = entity.surface
   local targets = data.targets
