@@ -104,6 +104,7 @@ local function register(entity)
       entity = entity,
       surface_index = entity.surface.index,
       targets = targets,
+      last_tick = game.tick, -- tick of the last visit by on_tick (absorb counts the ticks since then)
     }
     add_cover(entity.surface, targets)
   end
@@ -151,15 +152,20 @@ local function filter_factor(entity)
   return 1
 end
 
+-- Removes what the purifier absorbed since its last visit: on_tick visits every purifier about once per INTERVAL
+-- ticks, but more often when there are few (it takes at least one per tick), so the time is counted, not assumed.
 local function absorb(data)
   local entity = data.entity
+  local tick = game.tick
+  local ticks = tick - (data.last_tick or tick)
+  data.last_tick = tick
   local factor = status_factor[entity.status]
-  if not factor then return end
+  if not factor or ticks <= 0 then return end
   -- Scaled with the purifier's crafting speed (its quality; beacons do not reach it, see data.lua), so the
   -- pollution removed per filter stays the same, and with the filter's quality.
   base_speed = base_speed or prototypes.entity[NAME].get_crafting_speed("normal")
   factor = factor * entity.crafting_speed / base_speed * filter_factor(entity)
-  local amount = settings.global["aps-absorption"].value * INTERVAL / 3600 * factor
+  local amount = settings.global["aps-absorption"].value * ticks / 3600 * factor
   local surface = entity.surface
   local targets = data.targets
 
