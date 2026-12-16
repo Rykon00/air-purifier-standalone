@@ -26,10 +26,12 @@ was not loaded. `--data` points to the install's `data` folder when it is not `<
 copied Steam binary).
 
 Functional tests: `tests/functional-test/` is loaded by `--test-mod` as an extra mod
-`air-purifier-standalone-functional-test` (info.json generated). Three polluted chunks on lab tiles with diffusion off: 10 purifiers with filters must remove at least 60% of the
-configured absorption, 10 purifiers without filters nothing, 10 next to beacons with speed modules as much as the first
-(the working beacons reach none, crafting speed stays 1). With the quality mod (space-age mode; skipped and logged as `SKIP` in plain): legendary
-purifiers, legendary filters and both remove 2.5x, 2.5x and 6.25x the normal spot (within 10%).
+`air-purifier-standalone-functional-test` (info.json generated). Three polluted chunks on lab tiles with diffusion off: 10 purifiers with filters must all work and remove the
+configured absorption within 10%, 10 purifiers without filters nothing, 10 next to beacons with speed modules as much as
+the first (the working beacons reach none, crafting speed stays 1). In space-age mode 70 more purifiers without filters
+stand elsewhere, so the absorption is checked at another number of purifiers on the map than in plain. With the quality
+mod (space-age mode; skipped and logged as `SKIP` in plain): legendary purifiers, legendary filters and both remove
+2.5x, 2.5x and 6.25x the normal spot (within 10%).
 It logs `[functional-test] PASS|FAIL ...` and `[functional-test] DONE`; any FAIL or a missing DONE fails the check.
 Extend it when the mod's behaviour changes: the automatic port only releases when these tests pass.
 

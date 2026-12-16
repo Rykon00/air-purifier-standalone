@@ -1,5 +1,7 @@
 ---------------------------------------------------------------------------------------------------
 Version: 1.7.0
+  Bugfixes:
+    - The absorption per minute now matches the setting. Before, it depended on the number of purifiers on the map: with few purifiers each one removed several times the setting (with 20 purifiers about 2.9x).
   Changes:
     - Quality affects cleaning: the absorption scales with the purifier's crafting speed (legendary purifier: 2.5x, pollution per filter stays the same) and with the filter's quality, +30% per quality level (legendary filter: 2.5x). The "absorption per minute" setting is now the value of a normal purifier with a normal filter.
 ---------------------------------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 -- Functional test for air-purifier-standalone, run by tools/load_check.py --test-mod tests/functional-test.
 -- Polluted chunks far apart, on lab tiles (no natural absorption) and with pollution diffusion off:
 -- one with 10 powered purifiers with filters, one with 10 purifiers without filters, one with nothing.
--- Of these only the first may lose pollution (default absorption 50/min per purifier).
+-- Of these only the first may lose pollution (default absorption 50/min per purifier), and about exactly the
+-- configured amount, whatever the number of purifiers on the map (issue #4): with the space-age mod enabled, 70 more
+-- purifiers without filters stand on an unpolluted spot, so on_tick visits them at another rate than in plain.
 -- Quality (issue #1): spots with legendary purifiers, legendary filters or both must remove about 2.5x, 2.5x and
 -- 6.25x of the first spot (only where the quality mod is enabled: skipped in the plain mode), and a spot whose
 -- purifiers stand next to beacons with speed modules exactly as much as the first (beacons do not reach them).
@@ -12,6 +14,7 @@ local START = 10
 local CHECK = START + 3000
 local PURIFIERS = 10
 local POLLUTION = 20000
+local EXTRA = script.active_mods["space-age"] and 70 or 0
 
 local s_expected = 0
 
@@ -68,13 +71,17 @@ local function setup()
       eei.energy = 1e10
       surface.create_entity{name = "substation", position = {s.x + 16, 19}, force = force}
       for i = 1, PURIFIERS do
-        local p = surface.create_entity{name = "kr-air-purifier", position = {s.x + 7.5 + (i - 1) * 2, 24},
+        -- two rows of 5, all inside the substation's supply area (x 7..25, y 10..28)
+        local p = surface.create_entity{name = "kr-air-purifier",
+                                        position = {s.x + 8 + (i - 1) % 5 * 4, i <= 5 and 22 or 25},
                                         force = force, quality = s.quality, raise_built = true}
         if s.filter then p.insert{name = "kr-pollution-filter", count = 5, quality = s.filter_quality} end
+        s.list = s.list or {}
+        s.list[#s.list + 1] = p
         s.entity = p
       end
       if s.beacons then
-        -- in the substation's area, together in reach of all 10 purifiers
+        -- in the substation's area, in reach of the lower row of purifiers (y 25)
         s.beacon_list = {}
         for bx = s.x + 8, s.x + 23, 3 do
           local b = surface.create_entity{name = "beacon", position = {bx, 27.5}, force = force}
@@ -86,6 +93,14 @@ local function setup()
     surface.pollute(center, POLLUTION)
     s.before = surface.get_pollution(center)
   end
+  if EXTRA > 0 then
+    surface.request_to_generate_chunks({-8192 + 16, 16}, 3)
+    surface.force_generate_chunk_requests()
+    for i = 0, EXTRA - 1 do
+      surface.create_entity{name = "kr-air-purifier", position = {-8192 + 1 + (i % 10) * 2, 1 + math.floor(i / 10) * 2},
+                            force = force, raise_built = true}
+    end
+  end
   s_expected = PURIFIERS * per_min * (CHECK - START) / 3600
 end
 
@@ -95,13 +110,23 @@ local function check()
     s.drop = s.before - surface.get_pollution({s.x + 16, 16})
   end
   local bare = spots[3].drop
+  for _, s in ipairs(spots) do
+    if s.list then
+      local working = 0
+      for _, p in ipairs(s.list) do
+        if p.status == defines.entity_status.working then working = working + 1 end
+      end
+      local expect = s.filter and #s.list or 0
+      local msg = string.format("%s: %d of %d purifiers working (expected %d)", s.label, working, #s.list, expect)
+      if working == expect then pass(msg) else fail(msg) end
+    end
+  end
   local with, without = spots[1], spots[2]
   -- expected: PURIFIERS * absorption per minute * minutes (all from the own chunk, nothing diffuses)
-  if with.drop - bare > 0.6 * s_expected then
-    pass(string.format("%s: removed %.0f (bare spot %.0f, expected about %.0f)", with.label, with.drop, bare, s_expected))
-  else
-    fail(string.format("%s: removed only %.0f (bare spot %.0f, expected about %.0f)", with.label, with.drop, bare, s_expected))
-  end
+  local count = table_size(game.surfaces[1].find_entities_filtered{name = "kr-air-purifier"})
+  local msg = string.format("%s: removed %.0f (bare spot %.0f, expected %.0f within 10%%, %d purifiers on the map)",
+                            with.label, with.drop, bare, s_expected, count)
+  if math.abs(with.drop - bare - s_expected) <= 0.1 * s_expected then pass(msg) else fail(msg) end
   if math.abs(without.drop - bare) < 0.05 * s_expected then
     pass(string.format("%s: no absorption (%.0f vs %.0f)", without.label, without.drop, bare))
   else
