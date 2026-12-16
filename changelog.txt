@@ -1,4 +1,8 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.7.0
+  Changes:
+    - Quality affects cleaning: the absorption scales with the purifier's crafting speed (legendary purifier: 2.5x, pollution per filter stays the same) and with the filter's quality, +30% per quality level (legendary filter: 2.5x). The "absorption per minute" setting is now the value of a normal purifier with a normal filter.
+---------------------------------------------------------------------------------------------------
 Version: 1.6.0
 Date: 2026-10-23
   Factorio 2.1:

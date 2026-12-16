@@ -157,6 +157,10 @@ data:extend({
       draw_on_selection = true,
     },
     crafting_speed = 1.0,
+    -- control.lua scales the absorption with the crafting speed, which should only follow the purifier's quality.
+    -- Factorio 2.1 already lets no beacon reach it (no module slots; checked by the functional test); this says so
+    -- explicitly, so speed modules in beacons can never add cleaning, nor quality modules better used filters.
+    effect_receiver = { uses_module_effects = false, uses_beacon_effects = false, uses_surface_effects = false },
     energy_source = {
       type = "electric",
       usage_priority = "secondary-input",
