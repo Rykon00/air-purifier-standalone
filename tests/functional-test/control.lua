@@ -7,6 +7,9 @@
 -- Quality (issue #1): spots with legendary purifiers, legendary filters or both must remove about 2.5x, 2.5x and
 -- 6.25x of the first spot (only where the quality mod is enabled: skipped in the plain mode), and a spot whose
 -- purifiers stand next to beacons with speed modules exactly as much as the first (beacons do not reach them).
+-- Restore recipe (issue #7): a chemical plant with the restore recipe at quality legendary, fed with legendary used
+-- filters, water and sulfuric acid and nothing else, must turn all of them into legendary filters (needs the quality
+-- mod as well: skipped in the plain mode).
 -- Writes "[functional-test] PASS|FAIL ..." and ends with DONE.
 
 local TAG = "[functional-test] "
@@ -16,7 +19,12 @@ local PURIFIERS = 10
 local POLLUTION = 20000
 local EXTRA = script.active_mods["space-age"] and 70 or 0
 
+local RESTORE = "kr-restore-used-pollution-filter"
+local RESTORE_X = 10240
+local RESTORE_COUNT = 3 -- 10 s each, done well before CHECK
+
 local s_expected = 0
+local restore_plant
 
 local function pass(msg) log(TAG .. "PASS " .. msg) end
 local function fail(msg) log(TAG .. "FAIL " .. msg) end
@@ -37,6 +45,43 @@ local quality_spots = {
    filter_quality = "legendary", ratio = 6.25},
 }
 
+local function feed_fluids()
+  restore_plant.insert_fluid{name = "water", amount = 100}
+  restore_plant.insert_fluid{name = "sulfuric-acid", amount = 20}
+end
+
+local function setup_restore(surface, force)
+  surface.request_to_generate_chunks({RESTORE_X + 16, 16}, 1)
+  surface.force_generate_chunk_requests()
+  for _, e in pairs(surface.find_entities_filtered{area = {{RESTORE_X, 0}, {RESTORE_X + 32, 32}}}) do
+    if e.valid and e.type ~= "character" then e.destroy() end
+  end
+  local tiles = {}
+  for x = RESTORE_X, RESTORE_X + 31 do
+    for y = 0, 31 do tiles[#tiles + 1] = {name = "lab-dark-1", position = {x, y}} end
+  end
+  surface.set_tiles(tiles)
+  local eei = surface.create_entity{name = "electric-energy-interface", position = {RESTORE_X + 16, 16}, force = force}
+  eei.electric_buffer_size = 1e10
+  eei.power_production = 1e9
+  eei.energy = 1e10
+  surface.create_entity{name = "substation", position = {RESTORE_X + 16, 19}, force = force}
+  restore_plant = surface.create_entity{name = "chemical-plant", position = {RESTORE_X + 16.5, 23.5}, force = force}
+  restore_plant.set_recipe(RESTORE, "legendary")
+  restore_plant.insert{name = "kr-used-pollution-filter", count = RESTORE_COUNT, quality = "legendary"}
+  feed_fluids()
+end
+
+local function check_restore()
+  local out = restore_plant.get_output_inventory()
+  local legendary = out.get_item_count{name = "kr-pollution-filter", quality = "legendary"}
+  local total = 0
+  for _, item in pairs(out.get_contents()) do total = total + item.count end
+  local msg = string.format("restore recipe at quality legendary: %d legendary filter(s), %d item(s) in total (expected %d)",
+                            legendary, total, RESTORE_COUNT)
+  if legendary == RESTORE_COUNT and total == RESTORE_COUNT then pass(msg) else fail(msg) end
+end
+
 local function setup()
   local surface = game.surfaces[1]
   local force = game.forces.player
@@ -46,7 +91,9 @@ local function setup()
   local per_min = settings.global["aps-absorption"].value
   if prototypes.quality["legendary"] then
     for _, s in ipairs(quality_spots) do spots[#spots + 1] = s end
+    setup_restore(surface, force)
   else
+    skip("restore recipe at quality legendary: no quality \"legendary\" (quality mod not enabled)")
     skip("quality checks: no quality \"legendary\" (quality mod not enabled)")
   end
 
@@ -155,8 +202,10 @@ local function check()
   else
     fail(string.format("purifier next to speed beacons has crafting speed %.2f (beacons reach it)", speed))
   end
+  if restore_plant then check_restore() end
   log(TAG .. "DONE")
 end
 
 script.on_nth_tick(START, function(e) if e.tick == START then setup() end end)
 script.on_nth_tick(CHECK, function(e) if e.tick == CHECK then check() end end)
+script.on_nth_tick(60, function() if restore_plant then feed_fluids() end end)

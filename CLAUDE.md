@@ -31,7 +31,8 @@ configured absorption within 10%, 10 purifiers without filters nothing, 10 next 
 the first (the working beacons reach none, crafting speed stays 1). In space-age mode 70 more purifiers without filters
 stand elsewhere, so the absorption is checked at another number of purifiers on the map than in plain. With the quality
 mod (space-age mode; skipped and logged as `SKIP` in plain): legendary purifiers, legendary filters and both remove
-2.5x, 2.5x and 6.25x the normal spot (within 10%).
+2.5x, 2.5x and 6.25x the normal spot (within 10%), and a chemical plant with the restore recipe at quality legendary
+turns legendary used filters plus the fluids into legendary filters.
 It logs `[functional-test] PASS|FAIL ...` and `[functional-test] DONE`; any FAIL or a missing DONE fails the check.
 Extend it when the mod's behaviour changes: the automatic port only releases when these tests pass.
 
