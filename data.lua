@@ -80,10 +80,13 @@ data:extend({
     categories = { "chemistry" },
     enabled = false,
     energy_required = 10,
+    -- The used filter is the only item: a recipe at quality X needs every item ingredient at quality X, fluids have
+    -- no quality. So restoring a legendary filter needs no other legendary item.
+    -- Water stays the first fluid: chemical plants from before the acid that got water at the first input keep it.
     ingredients = {
       { type = "item", name = "kr-used-pollution-filter", amount = 1 },
-      { type = "item", name = "coal", amount = 2 },
       { type = "fluid", name = "water", amount = 50 },
+      { type = "fluid", name = "sulfuric-acid", amount = 10 },
     },
     results = { { type = "item", name = "kr-pollution-filter", amount = 1 } },
     auto_recycle = false,

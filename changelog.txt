@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.7.1
+  Changes:
+    - Restoring a used filter needs 10 sulfuric acid instead of 2 coal (plus 50 water as before). The used filter is now the only item ingredient, so quality filters can be restored without coal of the same quality.
+    - Existing chemical plants keep the restore recipe and their used filters, but need changes: connect sulfuric acid (each fluid now has its own input, so a plant with water at the acid input has to be flipped or repiped), and stop the coal supply (an inserter still holding coal gets stuck).
+---------------------------------------------------------------------------------------------------
 Version: 1.7.0
 Date: 2026-12-16
   Bugfixes:

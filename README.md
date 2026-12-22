@@ -20,7 +20,8 @@ Mod portal: https://mods.factorio.com/mod/air-purifier-standalone
 
 - **Air purifier:** 10 steel plate, 4 advanced circuits, 20 plastic bars, 1 engine unit
 - **Pollution filter** (chemical plant): 2 steel plate, 2 plastic bars, 5 coal
-- **Restore used filter** (chemical plant): used filter, 2 coal, 50 water
+- **Restore used filter** (chemical plant): used filter, 50 water, 10 sulfuric acid (a used filter of any quality is
+  restored at its quality)
 - A filter lasts 480 s; there is a 10% chance it is destroyed.
 - Unlocked by **Air purification** (red, green and blue science).
 
