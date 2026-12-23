@@ -1,4 +1,8 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.7.2
+  Changes:
+    - With the Quality mod, the restore recipe's tooltip now says that the recipe has to be set to the quality of the used filters. The game refuses used filters of another quality without a message.
+---------------------------------------------------------------------------------------------------
 Version: 1.7.1
 Date: 2026-12-22
   Changes:

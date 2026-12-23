@@ -77,6 +77,8 @@ data:extend({
     icon_size = 128,
     subgroup = "intermediate-product",
     order = "w3-a[restore-used-pollution-filter]",
+    -- The game refuses used filters of another quality than the recipe's without any message (issue #12).
+    localised_description = mods["quality"] and { "recipe-description.aps-restore-quality" } or nil,
     categories = { "chemistry" },
     enabled = false,
     energy_required = 10,
