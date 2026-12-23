@@ -10,6 +10,7 @@
 -- Restore recipe (issue #7): a chemical plant with the restore recipe at quality legendary, fed with legendary used
 -- filters, water and sulfuric acid and nothing else, must turn all of them into legendary filters (needs the quality
 -- mod as well: skipped in the plain mode).
+-- Its description must carry the hint about the recipe quality with the quality mod only (issue #12).
 -- Writes "[functional-test] PASS|FAIL ..." and ends with DONE.
 
 local TAG = "[functional-test] "
@@ -80,6 +81,16 @@ local function check_restore()
   local msg = string.format("restore recipe at quality legendary: %d legendary filter(s), %d item(s) in total (expected %d)",
                             legendary, total, RESTORE_COUNT)
   if legendary == RESTORE_COUNT and total == RESTORE_COUNT then pass(msg) else fail(msg) end
+end
+
+-- The hint about the recipe quality (issue #12) is there exactly when the quality mod is enabled.
+local function check_hint()
+  local key = prototypes.recipe[RESTORE].localised_description
+  key = type(key) == "table" and key[1] or tostring(key)
+  local shown = key == "recipe-description.aps-restore-quality"
+  local expected = script.active_mods["quality"] ~= nil
+  local msg = string.format("restore recipe: quality hint %s (expected %s)", tostring(shown), tostring(expected))
+  if shown == expected then pass(msg) else fail(msg) end
 end
 
 local function setup()
@@ -203,6 +214,7 @@ local function check()
     fail(string.format("purifier next to speed beacons has crafting speed %.2f (beacons reach it)", speed))
   end
   if restore_plant then check_restore() end
+  check_hint()
   log(TAG .. "DONE")
 end
 
